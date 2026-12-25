@@ -61,6 +61,10 @@ try:
     from tkinter import ttk
     root = tk.Tk()
     root.title("Library Organizer")
+    try:
+        root.iconbitmap(os.path.join(HERE, "static", "icon.ico"))   # window + taskbar icon
+    except Exception:
+        pass
     root.geometry("440x170")
     root.resizable(False, False)
     ttk.Label(root, text=f"Library Organizer v{webapp.VERSION} is running.",

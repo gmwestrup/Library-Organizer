@@ -1,4 +1,4 @@
-# Library Organizer
+<p align="center"><img src="docs/branding/logo.png" alt="Library Organizer" width="560"></p>
 
 [![CI](https://github.com/gmwestrup/Library-Organizer/actions/workflows/ci.yml/badge.svg)](https://github.com/gmwestrup/Library-Organizer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/gmwestrup/Library-Organizer?color=C2913A&label=release)](https://github.com/gmwestrup/Library-Organizer/releases)

@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Library Organizer</title>
+<link rel="icon" type="image/svg+xml" href="/static/icon-small.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
 <style>
 :root{--ink:#1B2733;--ink2:#22313F;--paper:#F4F1EA;--brass:#C2913A;--steel:#8DA3B5;
   --good:#D9F2D9;--warn:#FFE9C9;--bad:#F6D0D0;--info:#CCE4F7;--dupc:#EAD9F2;--line:#DDD6C6;
@@ -12,7 +15,9 @@
 body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   background:var(--paper);color:#2B3540}
 header{background:var(--ink);color:#E9EDF1;padding:14px 22px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-header h1{font-size:1.05rem;margin:0;font-weight:600}
+header h1{font-size:1.05rem;margin:0;font-weight:600;display:flex;align-items:center;gap:10px}
+header h1 img{width:46px;height:46px;display:block;margin:-10px -6px -10px -10px}
+header{align-items:center!important}
 header .sub{font-family:var(--mono);font-size:.74rem;color:var(--brass);letter-spacing:.06em}
 .bar{background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .bar label{font-size:.82rem;color:#4B5764}
@@ -92,7 +97,7 @@ td.thumb .none{width:32px;height:32px;border:1px dashed #C9C2B2;border-radius:3p
 </head>
 <body>
 <header>
-  <h1>Library Organizer</h1>
+  <h1><img src="/static/icon.svg" alt="">Library Organizer</h1>
   <span class="sub">scan &middot; enrich &middot; identify &middot; clean up &middot; copy &mdash; v{{ version }}</span>
 </header>
 

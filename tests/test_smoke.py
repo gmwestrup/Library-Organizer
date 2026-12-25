@@ -46,7 +46,9 @@ def section(title):
 section("Edition parity (Windows == Docker)")
 # ---------------------------------------------------------------------------
 for fname in ("core.py", "app.py", "enrich.py", "ai.py", "dedupe.py", "authors.py", "library_db.py",
-              "requirements.txt", os.path.join("templates", "index.html")):
+              "requirements.txt", os.path.join("templates", "index.html"),
+              os.path.join("static", "icon.svg"), os.path.join("static", "icon-small.svg"),
+              os.path.join("static", "icon-32.png"), os.path.join("static", "icon-192.png")):
     d = os.path.join(REPO_ROOT, "docker", fname)
     w = os.path.join(REPO_ROOT, "windows", fname)
     check(f"{fname} identical between docker/ and windows/",

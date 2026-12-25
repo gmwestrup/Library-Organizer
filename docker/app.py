@@ -34,7 +34,7 @@ import dedupe
 import authors as authors_mod
 from library_db import DecisionsDB
 
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 
 app = Flask(__name__)
 

@@ -4,6 +4,16 @@ All notable changes to Library Organizer, newest first. Both editions
 (Windows and Docker/NAS) ship the same `core.py` / `app.py` / templates,
 so every entry applies to both unless noted.
 
+## v2.1.1 — logo and icon
+
+- New logo and app icon (a shelf of books under a headphone band, in the
+  app's ink / brass / paper colours). Shown in the app header and the
+  browser tab, and as the Windows status window / taskbar icon.
+- `docs/branding/`: logo (light and dark, SVG + PNG), icon in every size
+  from 16 to 1024 px, and `icon.ico`, with notes on where each is used.
+- README opens with the logo.
+- Docker image now includes the `static/` folder.
+
 ## v2.1.0 — Move approved books, "already in destination" options
 
 - **Move mode.** Next to **5 Copy**, choose *move approved books*. Only

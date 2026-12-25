@@ -15,6 +15,7 @@ RUN if [ "$WITH_WHISPER" = "1" ]; then pip install --no-cache-dir faster-whisper
 
 COPY *.py ./
 COPY templates ./templates
+COPY static ./static
 
 # /source = messy library (mount read-only), /dest = clean output,
 # /config = decisions database, covers, settings (back this up!)
