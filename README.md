@@ -3,7 +3,7 @@
 [![CI](https://github.com/gmwestrup/Library-Organizer/actions/workflows/ci.yml/badge.svg)](https://github.com/gmwestrup/Library-Organizer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/gmwestrup/Library-Organizer?color=C2913A&label=release)](https://github.com/gmwestrup/Library-Organizer/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1B2733)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)](requirements.txt)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](requirements.txt)
 
 [![Docker](https://img.shields.io/badge/Docker-NAS%20ready-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md)
 [![Windows](https://img.shields.io/badge/Windows-desktop%20edition-0078D4?logo=windows&logoColor=white)](windows/README.md)

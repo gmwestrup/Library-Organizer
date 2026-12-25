@@ -6,7 +6,7 @@ PC. `LibraryOrganizer.pyw` starts the web server on `127.0.0.1:8765`
 
 ## Setup
 
-1. Install Python 3.9+ from [python.org](https://www.python.org/downloads/)
+1. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/)
    — tick **"Add Python to PATH"** during install.
 2. Double-click `install-requirements.bat` (installs the packages in
    `requirements.txt`).

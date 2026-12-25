@@ -6,7 +6,7 @@ Starts the SAME web app the Docker edition runs, locally on your PC
 (http://127.0.0.1:8765), and opens it in your browser. One codebase, one
 interface, every feature. Close the small status window to stop.
 
-Needs Python 3.9+ and the packages in requirements.txt
+Needs Python 3.10+ and the packages in requirements.txt
 (double-click install-requirements.bat once).
 """
 import os

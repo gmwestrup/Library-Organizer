@@ -13,6 +13,10 @@ so every entry applies to both unless noted.
   from 16 to 1024 px, and `icon.ico`, with notes on where each is used.
 - README opens with the logo.
 - Docker image now includes the `static/` folder.
+- CI: tests now run on Python 3.10 and 3.13 (GitHub's Ubuntu 26.04 runners
+  no longer offer 3.9, which reached end of life in October 2025), using
+  actions/checkout@v5 and actions/setup-python@v6 (Node 24). Python 3.10
+  or newer is now the stated minimum.
 
 ## v2.1.0 — Move approved books, "already in destination" options
 
