@@ -1,0 +1,99 @@
+name: Release
+
+# Push a tag like v2.1.1 (GitHub Desktop: History > right-click the commit >
+# Create Tag..., then Push origin) and this workflow:
+#   1. runs every test suite
+#   2. checks the tag matches VERSION in both app.py files and that
+#      docs/CHANGELOG.md has a section for it
+#   3. builds the Windows and Docker zips + checksums
+#   4. publishes the GitHub Release, notes taken from the CHANGELOG
+#   5. builds and publishes the Docker image to ghcr.io
+# A version with a "-" in it (v2.2.0-beta1) becomes a pre-release and
+# doesn't move the Docker image's "latest" tag.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build a release for, e.g. v2.1.1"
+        required: true
+
+permissions:
+  contents: write     # create the release and upload its files
+  packages: write     # push the Docker image to ghcr.io
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install ffmpeg and dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt pyyaml
+
+      - name: Run all tests
+        run: |
+          python tests/test_smoke.py
+          python tests/test_realworld_names.py
+          python tests/test_pipeline.py
+          python tests/test_move.py
+
+      - name: Check version and build the release files
+        run: python tools/build_release.py --tag "$TAG" --out dist
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="$(cat dist/release-title.txt)"
+          PRE=""; case "$TAG" in *-*) PRE="--prerelease";; esac
+          FILES="dist/*.zip dist/SHA256SUMS.txt"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists - updating its notes and files"
+            gh release edit "$TAG" --title "$TITLE" --notes-file dist/release-notes.md
+            gh release upload "$TAG" $FILES --clobber
+          else
+            gh release create "$TAG" $FILES --title "$TITLE" \
+              --notes-file dist/release-notes.md --verify-tag $PRE
+          fi
+
+  docker-image:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Build and push ghcr.io image
+        run: |
+          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          IMAGE="ghcr.io/$OWNER/library-organizer"
+          VERSION="${TAG#v}"
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker build docker \
+            -t "$IMAGE:$VERSION" \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.title=Library Organizer" \
+            --label "org.opencontainers.image.description=Sort messy audiobook and ebook folders into clean Author/Series/Title libraries for Audiobookshelf and Calibre" \
+            --label "org.opencontainers.image.licenses=MIT"
+          docker push "$IMAGE:$VERSION"
+          case "$TAG" in
+            *-*) echo "Pre-release: leaving :latest alone" ;;
+            *)   docker tag "$IMAGE:$VERSION" "$IMAGE:latest" && docker push "$IMAGE:latest" ;;
+          esac
+          echo "Published $IMAGE:$VERSION" >> "$GITHUB_STEP_SUMMARY"

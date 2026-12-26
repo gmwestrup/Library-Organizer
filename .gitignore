@@ -28,6 +28,9 @@ desktop.ini
 docker/docker-compose.override.yml
 docker/docker-compose.local.yml
 
+# Release builds (tools/build_release.py)
+/dist/
+
 # Anything a real test run against a real library might drop here
 /scratch/
 /test-library/

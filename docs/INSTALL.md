@@ -54,6 +54,21 @@ mount it.
 
 ---
 
+## Easiest — the ready-made image
+
+Every release publishes a Docker image with everything inside (including
+ffmpeg), so the NAS doesn't need the app files or a pip install:
+
+1. Create the three folders (source, output, config — see the path rule above).
+2. Portainer → **Stacks → Add stack**, paste `docker-compose.ghcr.yml`, and
+   edit its three volume paths. Or over SSH:
+   `sudo docker-compose -f docker-compose.ghcr.yml up -d`.
+3. To update later: Portainer → the stack → **Update the stack** with
+   **Re-pull image** on; or over SSH `sudo docker-compose -f
+   docker-compose.ghcr.yml pull` then `up -d`.
+
+Methods A and B below run the app from files on the NAS instead.
+
 ## Method A — Portainer stack (no SSH needed)
 
 1. Put the unzipped app folder on the NAS (File Explorer / SMB is fine).
@@ -231,7 +246,12 @@ that nothing else could identify.
 
 ## Updating to a new version
 
-1. Replace the files in the app folder with the new release.
+Using the ready-made image: pull the new image and recreate the container
+(see *Easiest — the ready-made image* above). Otherwise:
+
+1. Download `Library-Organizer-vX.Y.Z-docker.zip` from the GitHub
+   **Releases** page and replace the files in the app folder with its
+   contents.
 2. Recreate the container (a plain restart also works for app-file changes,
    but recreation is the sure thing):
    * SSH: `sudo docker compose up -d --force-recreate`
@@ -239,8 +259,8 @@ that nothing else could identify.
 3. Hard-refresh the browser (Ctrl+F5) and confirm the new version number in
    the header.
 
-Your review plan is safe across updates — it auto-saves to
-`/dest/.organizer-plan.json`.
+Your review plan and remembered decisions are safe across updates — they
+live in the `/config` folder, not in the app folder.
 
 ## Uninstall
 

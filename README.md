@@ -131,6 +131,13 @@ Both editions run the byte-identical application files. See
 
 ## Quick start
 
+Download the latest version from **[Releases](https://github.com/gmwestrup/Library-Organizer/releases/latest)**:
+`...-windows.zip` for a PC, `...-docker.zip` for a NAS, or use the ready-made
+Docker image `ghcr.io/gmwestrup/library-organizer` with
+[`docker/docker-compose.ghcr.yml`](docker/docker-compose.ghcr.yml).
+
+From a clone of this repository:
+
 **Windows**
 ```
 windows\install-requirements.bat
@@ -178,6 +185,7 @@ python tests/test_smoke.py            # edition parity + parser regressions
 python tests/test_realworld_names.py  # real-world naming cases through the full scanner
 python tests/test_pipeline.py         # the whole pipeline end to end (online + AI mocked)
 python tests/test_move.py             # Move mode, rollback, "already in destination" options
+python tools/build_release.py         # build the release zips into dist/ (see docs/RELEASING.md)
 ```
 
 ## Credits

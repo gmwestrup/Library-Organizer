@@ -27,6 +27,7 @@ Then open `http://<host-ip>:8765`.
 | `templates/index.html` | the entire browser UI |
 | `docker-compose.yml` | **default** — no build step, works in Portainer or over SSH |
 | `docker-compose.host.yml` | host-networking variant — use if the page is unreachable but `curl localhost:8765` works on the host |
+| `docker-compose.ghcr.yml` | **ready-made image** from GitHub (`ghcr.io/gmwestrup/library-organizer`), ffmpeg included, no build or pip step; works in Portainer |
 | `docker-compose.build.yml` | builds a self-contained image from `Dockerfile` (SSH only — Portainer stacks have no build context) |
 | `portainer-stack.yml` | identical to `docker-compose.yml`, for pasting directly into a Portainer stack |
 | `Dockerfile` | used only by the build variant |

@@ -1,0 +1,28 @@
+# ============================================================
+# LIBRARY ORGANIZER - ready-made image from GitHub (no build, no pip)
+#
+#   sudo docker-compose -f docker-compose.ghcr.yml up -d
+#   (or paste into a Portainer stack)
+#
+# Every GitHub release publishes the image ghcr.io/gmwestrup/library-organizer
+# with ffmpeg included. ":latest" follows the newest release; pin a version
+# (e.g. ":2.1.1") if you'd rather update by hand.
+# To update:  sudo docker-compose -f docker-compose.ghcr.yml pull
+#             sudo docker-compose -f docker-compose.ghcr.yml up -d
+#
+# EDIT THE THREE PATHS BELOW before running.
+# ============================================================
+services:
+  library-organizer:
+    image: ghcr.io/gmwestrup/library-organizer:latest
+    container_name: library-organizer
+    network_mode: host                                  # reach Audible / Google / AI from the NAS
+    volumes:
+      - /path/to/your/messy-library:/source:ro         # messy library (remove :ro to use Move)
+      - /path/to/your/clean-output:/dest               # clean output
+      - /path/to/library-organizer/config:/config      # decisions DB, covers, settings - back this up
+    environment:
+      - PORT=8765
+      - DATA_DIR=/config
+      # - ANTHROPIC_API_KEY=sk-ant-...   # optional; can also be entered in the web UI
+    restart: unless-stopped

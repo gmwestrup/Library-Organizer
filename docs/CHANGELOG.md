@@ -17,6 +17,20 @@ so every entry applies to both unless noted.
   no longer offer 3.9, which reached end of life in October 2025), using
   actions/checkout@v5 and actions/setup-python@v6 (Node 24). Python 3.10
   or newer is now the stated minimum.
+- **Proper GitHub releases.** Pushing a `v*` tag runs the new Release
+  workflow: all tests, a version / changelog check, then a GitHub Release
+  with `Library-Organizer-v<version>-windows.zip`,
+  `Library-Organizer-v<version>-docker.zip` and `SHA256SUMS.txt`, notes
+  taken from this changelog, and the Docker image
+  `ghcr.io/gmwestrup/library-organizer` (`:<version>` and `:latest`).
+  `tools/build_release.py` builds the same files locally; step-by-step
+  guide in `docs/RELEASING.md`.
+- `docker/docker-compose.ghcr.yml`: run the ready-made image (ffmpeg
+  included, no pip install at start-up).
+- Edition-parity checks compare the code byte for byte, and only require the
+  icon images to exist in both editions (copies of one image can differ in
+  embedded metadata). This made CI fail after the icon was added.
+- Changelog: merged a duplicated v2.0.1 entry.
 
 ## v2.1.0 — Move approved books, "already in destination" options
 
@@ -78,18 +92,6 @@ so every entry applies to both unless noted.
   while a folder is being read.
 - Windows: when running under Microsoft Store Python, the startup log now
   explains where the data folder really is (Store Python redirects AppData).
-
-## v2.0.1 — Windows folder picker
-
-- **Browse... no longer shows an empty list on Windows.** Drive letters are
-  read from the Windows drive list instead of probing A:–Z: one by one,
-  which could stall 20–30 s per disconnected mapped network drive (a NAS
-  drive letter, typically). Opening a folder that doesn't answer within 10 s
-  now shows a clear message instead of hanging.
-- The folder picker has a **path box**: type or paste any path, including
-  `\\server\share\folder` network paths, and press Go / Enter.
-- Microsoft Store Python: the startup log now explains that its data folder
-  is redirected to `%LOCALAPPDATA%\Packages\PythonSoftwareFoundation.Python.3.*\LocalCache\Local\LibraryOrganizer`.
 
 ## v2.0.0 — one tool for the whole job
 
