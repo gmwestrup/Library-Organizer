@@ -183,7 +183,7 @@ curl -I http://NAS-IP:8765           # through Docker's port mapping
 source must be mounted **read-write**. Remove `:ro` from the `/source` line:
 
 ```yaml
-      - /share/Volume10/Audiobooks-messy:/source        # no :ro - Move needs to delete from here
+      - /share/YourShare/Audiobooks:/source             # no :ro - Move needs to delete from here
 ```
 
 Keep `:ro` if you only ever Copy; the app refuses a Move from a read-only
