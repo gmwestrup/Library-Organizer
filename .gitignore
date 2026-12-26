@@ -30,6 +30,8 @@ docker/docker-compose.local.yml
 
 # Release builds (tools/build_release.py)
 /dist/
+/build/
+*.spec
 
 # Anything a real test run against a real library might drop here
 /scratch/

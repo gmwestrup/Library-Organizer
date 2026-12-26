@@ -4,6 +4,29 @@ All notable changes to Library Organizer, newest first. Both editions
 (Windows and Docker/NAS) ship the same `core.py` / `app.py` / templates,
 so every entry applies to both unless noted.
 
+## v2.1.2 — Windows program, proper releases, ready-made Docker image
+
+- **Standalone Windows program.** Every release now includes
+  `Library-Organizer-v<version>.exe`: one file, no Python needed, double-click
+  to run. Build it yourself with `windows\build_exe.bat`.
+- **Proper GitHub releases.** Pushing a `v*` tag runs the new Release
+  workflow: all tests, a version / changelog check, then a GitHub Release
+  with the .exe, `Library-Organizer-v<version>-windows.zip` (Python
+  edition), `Library-Organizer-v<version>-docker.zip` and `SHA256SUMS.txt`,
+  notes taken from this changelog, and the Docker image
+  `ghcr.io/gmwestrup/library-organizer` (`:<version>` and `:latest`) for
+  both Intel and ARM NAS boxes. `tools/build_release.py` and
+  `tools/build_exe.py` build the same files locally; step-by-step guide in
+  `docs/RELEASING.md`.
+- The audio measuring tool (ffprobe) no longer flashes a console window
+  when it runs from the Windows program.
+- `docker/docker-compose.ghcr.yml`: run the ready-made image (ffmpeg
+  included, no pip install at start-up).
+- Edition-parity checks compare the code byte for byte, and only require the
+  icon images to exist in both editions (copies of one image can differ in
+  embedded metadata). This made CI fail after the icon was added.
+- Changelog: merged a duplicated v2.0.1 entry.
+
 ## v2.1.1 — logo and icon
 
 - New logo and app icon (a shelf of books under a headphone band, in the
@@ -17,20 +40,6 @@ so every entry applies to both unless noted.
   no longer offer 3.9, which reached end of life in October 2025), using
   actions/checkout@v5 and actions/setup-python@v6 (Node 24). Python 3.10
   or newer is now the stated minimum.
-- **Proper GitHub releases.** Pushing a `v*` tag runs the new Release
-  workflow: all tests, a version / changelog check, then a GitHub Release
-  with `Library-Organizer-v<version>-windows.zip`,
-  `Library-Organizer-v<version>-docker.zip` and `SHA256SUMS.txt`, notes
-  taken from this changelog, and the Docker image
-  `ghcr.io/gmwestrup/library-organizer` (`:<version>` and `:latest`).
-  `tools/build_release.py` builds the same files locally; step-by-step
-  guide in `docs/RELEASING.md`.
-- `docker/docker-compose.ghcr.yml`: run the ready-made image (ffmpeg
-  included, no pip install at start-up).
-- Edition-parity checks compare the code byte for byte, and only require the
-  icon images to exist in both editions (copies of one image can differ in
-  embedded metadata). This made CI fail after the icon was added.
-- Changelog: merged a duplicated v2.0.1 entry.
 
 ## v2.1.0 — Move approved books, "already in destination" options
 

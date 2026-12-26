@@ -132,7 +132,8 @@ Both editions run the byte-identical application files. See
 ## Quick start
 
 Download the latest version from **[Releases](https://github.com/gmwestrup/Library-Organizer/releases/latest)**:
-`...-windows.zip` for a PC, `...-docker.zip` for a NAS, or use the ready-made
+`Library-Organizer-vX.Y.Z.exe` for a PC (just double-click it, nothing to
+install), `...-docker.zip` for a NAS, or use the ready-made
 Docker image `ghcr.io/gmwestrup/library-organizer` with
 [`docker/docker-compose.ghcr.yml`](docker/docker-compose.ghcr.yml).
 

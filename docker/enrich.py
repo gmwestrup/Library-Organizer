@@ -109,7 +109,9 @@ def _ffprobe(path: str) -> dict:
     try:
         out = subprocess.run([FFPROBE, "-v", "error", "-print_format", "json",
                               "-show_format", "-show_streams", "-show_chapters", path],
-                             capture_output=True, text=True, timeout=60)
+                             capture_output=True, text=True, timeout=60,
+                             # no console window flashing up from the Windows .exe
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return json.loads(out.stdout or "{}")
     except Exception:
         return {}

@@ -4,7 +4,15 @@ Runs the exact same application as the Docker edition, locally on your
 PC. `LibraryOrganizer.pyw` starts the web server on `127.0.0.1:8765`
 (nothing exposed to your network) and opens it in your browser.
 
-## Setup
+## Easiest: the Windows program
+
+Download `Library-Organizer-vX.Y.Z.exe` from the
+[Releases page](https://github.com/gmwestrup/Library-Organizer/releases/latest)
+and double-click it. Nothing to install. The first time, Windows may say it
+protected your PC because the program isn't signed: click **More info →
+Run anyway**. To build the program yourself, double-click `build_exe.bat`.
+
+## Setup (running from the Python files)
 
 1. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/)
    — tick **"Add Python to PATH"** during install.

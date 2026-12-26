@@ -9,26 +9,23 @@ What a finished release contains:
 
 | | |
 |---|---|
-| `Library-Organizer-vX.Y.Z-windows.zip` | the Windows edition, ready to unzip and run |
+| `Library-Organizer-vX.Y.Z.exe` | the standalone Windows program: no Python needed |
+| `Library-Organizer-vX.Y.Z-windows.zip` | the Windows edition as Python files |
 | `Library-Organizer-vX.Y.Z-docker.zip` | the Docker/NAS edition: app, compose files, `INSTALL.md` |
 | `SHA256SUMS.txt` | checksums of both zips |
 | release notes | the `## vX.Y.Z` section of `docs/CHANGELOG.md`, plus download and upgrade notes |
-| `ghcr.io/gmwestrup/library-organizer:X.Y.Z` | the Docker image (and `:latest`) |
+| `ghcr.io/gmwestrup/library-organizer:X.Y.Z` | the Docker image (and `:latest`), for Intel and ARM NAS boxes |
 
 ---
 
-## One-time setup (5 minutes)
+## One-time setup
 
-1. **Let workflows write.** On github.com: the repo → **Settings → Actions →
-   General → Workflow permissions** → choose **Read and write permissions** →
-   **Save**. (The workflow asks for exactly what it needs, but this setting
-   must allow it.)
-2. **After the first release** has run, make the Docker image public, or the
+1. **After the first release** has run, make the Docker image public, or the
    NAS can't pull it without logging in: your GitHub profile → **Packages** →
    **library-organizer** → **Package settings** → **Change visibility** →
    **Public**. Under **Manage Actions access**, make sure
    **Library-Organizer** is listed with **Write**. You only do this once.
-3. Optional, for a tidy repo page: repo **Settings → General → Social
+2. Optional, for a tidy repo page: repo **Settings → General → Social
    preview** → upload `docs/branding/logo.png`; and on the repo front page,
    the ⚙ next to **About** → add a description and the topics
    `audiobookshelf`, `calibre`, `audiobooks`, `ebooks`, `self-hosted`,
@@ -78,6 +75,9 @@ It checks the two versions match and the changelog section exists, then
 builds the zips into `dist\` exactly as the release will (that folder is
 ignored by git). Unzip one and look if you like.
 
+To build and try the .exe too, double-click `windows\build_exe.bat`. It
+puts `Library-Organizer-vX.Y.Z.exe` in the same `dist\` folder.
+
 ### 4. Commit and push (GitHub Desktop)
 
 1. Summary: `v2.1.2` (or something descriptive) → **Commit to main**.
@@ -85,6 +85,10 @@ ignored by git). Unzip one and look if you like.
 3. Wait for the CI tick on github.com (**Actions** tab) to go green.
 
 ### 5. Tag it (GitHub Desktop)
+
+Tag the commit that has *all* your changes in it, after pushing. A tag runs
+the workflows inside the commit it marks, so a tag made on an older commit
+doesn't build anything new.
 
 1. **History** tab → right-click the commit you just pushed →
    **Create Tag…**
@@ -96,8 +100,10 @@ ignored by git). Unzip one and look if you like.
 
 On github.com → **Actions** → **Release**. In about five minutes:
 
-- **release** job ✓ — the release page exists, with both zips.
-- **docker-image** job ✓ — the image is on ghcr.io.
+- **build** ✓ — tests passed, zips made.
+- **release** ✓ — the release page exists, with both zips.
+- **exe** ✓ — the Windows program was built, test-started, and attached.
+- **docker** ✓ — the image is on ghcr.io.
 
 Open **Releases** on the repo page to see it. The **Release** badge at the
 top of the README updates by itself.
@@ -121,9 +127,9 @@ delete and re-create it:
 2. In a Command Prompt in the repo folder: `git tag -d v2.1.2`
 3. Create the tag again on the right commit (step 5).
 
-**The release is fine but the docker-image job failed.** The download
-files are already published; only the image is missing. Fix the cause
-(usually step 2 of the one-time setup), then **Actions → Release → Run
+**The release is fine but the exe or docker job failed.** The zips are
+already published; only the program or the image is missing. Fix the cause
+(usually step 1 of the one-time setup), then **Actions → Release → Run
 workflow**, enter the tag (e.g. `v2.1.2`), and run. An existing release is
 updated, not duplicated.
 

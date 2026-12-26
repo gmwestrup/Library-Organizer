@@ -1,15 +1,19 @@
 name: Release
 
-# Push a tag like v2.1.1 (GitHub Desktop: History > right-click the commit >
-# Create Tag..., then Push origin) and this workflow:
-#   1. runs every test suite
-#   2. checks the tag matches VERSION in both app.py files and that
-#      docs/CHANGELOG.md has a section for it
-#   3. builds the Windows and Docker zips + checksums
-#   4. publishes the GitHub Release, notes taken from the CHANGELOG
-#   5. builds and publishes the Docker image to ghcr.io
+# Push a tag like v2.1.2 (GitHub Desktop: History > right-click the commit >
+# Create Tag..., then Push origin). The tag must sit on a commit that
+# contains this file. Then:
+#   1. build    - all tests, version/changelog check, the two zips
+#   2. release  - publishes the GitHub Release (notes from docs/CHANGELOG.md)
+#   3. exe      - builds Library-Organizer-v<version>.exe on Windows and
+#                 attaches it to the release
+#   4. docker   - builds the image for Intel and ARM NAS boxes and pushes
+#                 ghcr.io/<owner>/library-organizer:<version> and :latest
+# The exe and the image are built after the release exists, so a problem
+# with either never stops the downloads from being published; re-run it
+# from Actions > Release > Run workflow.
 # A version with a "-" in it (v2.2.0-beta1) becomes a pre-release and
-# doesn't move the Docker image's "latest" tag.
+# doesn't move the image's ":latest" tag.
 
 on:
   push:
@@ -17,25 +21,25 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to (re)build a release for, e.g. v2.1.1"
+        description: "Existing tag to (re)build the release for, e.g. v2.1.2"
         required: true
 
 permissions:
-  contents: write     # create the release and upload its files
-  packages: write     # push the Docker image to ghcr.io
+  contents: write
+  packages: write
 
 env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
@@ -51,8 +55,26 @@ jobs:
           python tests/test_pipeline.py
           python tests/test_move.py
 
-      - name: Check version and build the release files
+      - name: Check version and build the zips
         run: python tools/build_release.py --tag "$TAG" --out dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: dist/
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: dist
 
       - name: Publish the GitHub Release
         env:
@@ -70,30 +92,92 @@ jobs:
               --notes-file dist/release-notes.md --verify-tag $PRE
           fi
 
-  docker-image:
+  exe:
     needs: release
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
 
-      - name: Build and push ghcr.io image
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Build the exe
+        run: python tools/build_exe.py
+
+      - name: Check the exe starts and serves the app
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist\Library-Organizer-v*.exe | Select-Object -First 1
+          $env:BROWSER = "none"
+          $p = Start-Process $exe.FullName -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 2
+            try {
+              $r = Invoke-WebRequest http://127.0.0.1:8765/static/icon.svg -UseBasicParsing -TimeoutSec 5
+              $h = Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing -TimeoutSec 5
+              if ($r.StatusCode -eq 200 -and $h.Content -match "Library Organizer") { $ok = $true; break }
+            } catch {}
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process LibraryOrganizer* -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not $ok) { throw "The exe did not start or did not serve the app" }
+          "The exe started and served the app" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+
+      - name: Attach the exe to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = Get-ChildItem dist\Library-Organizer-v*.exe | Select-Object -First 1
+          gh release upload $env:TAG $exe.FullName --clobber
+
+  docker:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Image name and tags
+        id: meta
         run: |
           OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           IMAGE="ghcr.io/$OWNER/library-organizer"
           VERSION="${TAG#v}"
-          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker build docker \
-            -t "$IMAGE:$VERSION" \
-            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
-            --label "org.opencontainers.image.version=$VERSION" \
-            --label "org.opencontainers.image.title=Library Organizer" \
-            --label "org.opencontainers.image.description=Sort messy audiobook and ebook folders into clean Author/Series/Title libraries for Audiobookshelf and Calibre" \
-            --label "org.opencontainers.image.licenses=MIT"
-          docker push "$IMAGE:$VERSION"
-          case "$TAG" in
-            *-*) echo "Pre-release: leaving :latest alone" ;;
-            *)   docker tag "$IMAGE:$VERSION" "$IMAGE:latest" && docker push "$IMAGE:latest" ;;
-          esac
-          echo "Published $IMAGE:$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          TAGS="$IMAGE:$VERSION"
+          case "$TAG" in *-*) ;; *) TAGS="$TAGS,$IMAGE:latest" ;; esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push (amd64 + arm64)
+        uses: docker/build-push-action@v7
+        with:
+          context: ./docker
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.title=Library Organizer
+            org.opencontainers.image.description=Sort messy audiobook and ebook folders into clean Author/Series/Title libraries for Audiobookshelf and Calibre
+            org.opencontainers.image.licenses=MIT
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

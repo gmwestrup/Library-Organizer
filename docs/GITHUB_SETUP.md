@@ -17,8 +17,6 @@ is managed with GitHub Desktop.
   and Calibre"*, topics `audiobookshelf`, `calibre`, `audiobooks`, `ebooks`,
   `self-hosted`, `docker`, `nas`.
 - **Settings → General → Social preview**: upload `docs/branding/logo.png`.
-- **Settings → Actions → General → Workflow permissions**: *Read and write*
-  (needed by the Release workflow).
 
 ## Licensing note
 

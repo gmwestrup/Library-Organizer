@@ -12,7 +12,8 @@ Checks first, and stops with a clear message if anything is off:
   * the files both editions share are identical
 
 Then writes, into dist/:
-  Library-Organizer-v<VERSION>-windows.zip   the Windows edition, ready to unzip and run
+  Library-Organizer-v<VERSION>-windows.zip   the Windows edition as Python files
+  (the standalone .exe is built by tools/build_exe.py on Windows)
   Library-Organizer-v<VERSION>-docker.zip    the Docker/NAS edition (compose files + app)
   SHA256SUMS.txt                             checksums of both zips
   release-notes.md                           the CHANGELOG section + download/install notes
@@ -165,7 +166,8 @@ def main():
 
 | Edition | File | How to run it |
 |---|---|---|
-| **Windows** | [`{name}-windows.zip`]({dl}/{name}-windows.zip) | Unzip, double-click `install-requirements.bat` once, then `LibraryOrganizer.pyw`. Needs Python 3.10+. |
+| **Windows program** | [`{name}.exe`]({dl}/{name}.exe) | **Easiest.** Download and double-click. Nothing to install. (Windows may warn about an unknown publisher the first time: *More info → Run anyway*.) |
+| **Windows (Python)** | [`{name}-windows.zip`]({dl}/{name}-windows.zip) | Unzip, double-click `install-requirements.bat` once, then `LibraryOrganizer.pyw`. Needs Python 3.10+. |
 | **Docker / NAS** | [`{name}-docker.zip`]({dl}/{name}-docker.zip) | Unzip on the NAS, edit the volume paths in `docker-compose.yml`, then `docker compose up -d`. Full guide: `INSTALL.md` in the zip. |
 | **Docker image** | `{IMAGE}:{version}` | Or use the ready-made image: `docker pull {IMAGE}:{version}` (see `docker-compose.ghcr.yml`). |
 
