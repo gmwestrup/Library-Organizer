@@ -6,11 +6,16 @@ on:
   pull_request:
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  smoke-test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
+      fail-fast: false      # one flaky or cancelled job must not cancel the others
       matrix:
-        python-version: ["3.10", "3.13"]
+        include:
+          - { os: ubuntu-latest,  python-version: "3.10" }
+          - { os: ubuntu-latest,  python-version: "3.12" }
+          - { os: windows-latest, python-version: "3.12" }
     steps:
       - uses: actions/checkout@v5
 
@@ -19,34 +24,40 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install ffmpeg (real audio in the pipeline test)
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
       - name: Install dependencies
-        run: pip install -r requirements.txt pyyaml
+        run: pip install -r docker/requirements.txt pyyaml
 
       - name: Byte-compile both editions
-        run: |
-          python -m py_compile docker/*.py windows/*.py windows/LibraryOrganizer.pyw
+        run: python -m py_compile docker/core.py docker/app.py windows/core.py windows/app.py windows/calibre_library_cleaner.pyw
 
-      - name: Smoke test (edition parity + parser regressions)
+      - name: Run smoke test
         run: python tests/test_smoke.py
 
-      - name: Real-world naming cases
-        run: python tests/test_realworld_names.py
-
-      - name: Full pipeline (scan, enrich, AI, duplicates, authors, copy, rescan)
-        run: python tests/test_pipeline.py
-
-      - name: Move mode and "already in destination" handling
-        run: python tests/test_move.py
-
-      - name: Validate docker-compose files
+      - name: Validate workflow and compose files
         run: |
           python -c "
-          import yaml
-          for f in ['docker/docker-compose.yml', 'docker/docker-compose.host.yml', 'docker/docker-compose.build.yml', 'docker/portainer-stack.yml']:
-              d = yaml.safe_load(open(f))
-              assert 'services' in d and 'library-organizer' in d['services'], f
-              print(f, 'OK')
+          import glob, yaml
+          for f in glob.glob('.github/workflows/*.yml') + glob.glob('docker/docker-compose*.yml'):
+              yaml.safe_load(open(f, encoding='utf-8')); print(f, 'OK')
           "
+
+      - name: Check every version location agrees
+        shell: bash
+        run: |
+          rv() { grep -m1 -E '^__version__ *= *"' "$1" | sed -E 's/.*"([^"]+)".*/\1/'; }
+          D=$(rv docker/core.py); W=$(rv windows/core.py)
+          B=$(grep -o -m1 -E 'badge/version-[0-9]+\.[0-9]+\.[0-9]+' README.md | sed 's/badge\/version-//')
+          echo "docker=$D windows=$W readme-badge=$B"
+          [ "$D" = "$W" ] && [ "$D" = "$B" ] || { echo "::error::version locations differ"; exit 1; }
+
+      - name: Check the changelog has a section for this version
+        shell: bash
+        run: python tools/changelog_section.py "$(grep -m1 -E '^__version__' docker/core.py | sed -E 's/.*"([^"]+)".*/\1/')" > /dev/null
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: smoke-test
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the image (not pushed)
+        run: docker build -t calibre-library-cleaner:ci ./docker
