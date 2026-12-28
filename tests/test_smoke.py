@@ -2,13 +2,15 @@
 """
 Smoke test for Library Organizer.
 
-Not a full test suite — a guard against the two failure modes that have
+Not a full test suite — a guard against the failure modes that have
 actually bitten this project before:
 
   1. The Windows and Docker editions drifting apart (core.py / app.py /
      templates/index.html must stay byte-identical).
   2. A parser "fix" quietly regressing an earlier real-world case (each
-     case below came from an actual messy library — see docs/CHANGELOG.md).
+     case below came from an actual messy library — see CHANGELOG.md).
+  3. A release with mismatched versions or no changelog notes.
+  4. Duplicate or author matching that merges things it must never merge.
 
 Run:  python tests/test_smoke.py
 Exits non-zero (and prints what failed) on any problem.
@@ -155,6 +157,85 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
+
+# ---------------------------------------------------------------------------
+section("Version and changelog (what the Release workflow checks)")
+# ---------------------------------------------------------------------------
+import re  # noqa: E402
+import subprocess  # noqa: E402
+
+
+def read_version(rel):
+    with open(os.path.join(REPO_ROOT, rel), encoding="utf-8") as fh:
+        m = re.search(r'^VERSION = "([^"]+)"', fh.read(), re.M)
+    return m.group(1) if m else None
+
+
+v_docker, v_windows = read_version("docker/app.py"), read_version("windows/app.py")
+check(f"docker/app.py and windows/app.py carry the same version ({v_docker} / {v_windows})",
+      v_docker is not None and v_docker == v_windows)
+check(f"version {v_docker} is X.Y.Z", bool(v_docker and re.fullmatch(r"\d+\.\d+\.\d+", v_docker)))
+with open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8") as fh:
+    changelog = fh.read()
+check("CHANGELOG.md starts its versions with '## [Unreleased]'",
+      changelog.find("## [Unreleased]") != -1 and
+      changelog.find("## [Unreleased]") < changelog.find("## [", changelog.find("## [Unreleased]") + 5))
+sec = subprocess.run([sys.executable, os.path.join(REPO_ROOT, "tools", "changelog_section.py"), str(v_docker)],
+                     capture_output=True, text=True, cwd=REPO_ROOT)
+check(f"CHANGELOG.md has a non-empty section for {v_docker}",
+      sec.returncode == 0 and sec.stdout.strip() != "")
+missing = subprocess.run([sys.executable, os.path.join(REPO_ROOT, "tools", "changelog_section.py"), "0.0.0"],
+                         capture_output=True, text=True, cwd=REPO_ROOT)
+check("changelog_section.py fails for a version with no section", missing.returncode != 0)
+check(f"CHANGELOG.md has a link for [{v_docker}]", f"[{v_docker}]: " in changelog)
+
+
+# ---------------------------------------------------------------------------
+section("Matching that must NOT happen")
+# ---------------------------------------------------------------------------
+import dedupe  # noqa: E402
+import authors as authors_mod  # noqa: E402
+from library_db import author_key  # noqa: E402
+
+
+def fake_book(kind, author, title, series="", idx="", fp="", duration=0.0):
+    b = core.Book(kind=kind)
+    b.author, b.title, b.series, b.series_index = author, title, series, idx
+    b.fingerprint, b.duration = fp, duration
+    b.status = "ready"
+    return b
+
+
+def grouped(books, a, b):
+    groups = dedupe.find_groups(books)
+    return any(a in g["ids"] and b in g["ids"] for g in groups)
+
+
+lib = {
+    1: fake_book("audio", "Brandon Sanderson", "Mistborn Book 1"),
+    2: fake_book("audio", "Brandon Sanderson", "Mistborn Book 2"),
+    3: fake_book("audio", "Frank Herbert", "Dune"),
+    4: fake_book("ebook", "Frank Herbert", "Dune"),
+    5: fake_book("audio", "Lee Child", "Killing Floor", "Jack Reacher", "1"),
+    6: fake_book("audio", "Lee Child", "Killing Floor", "Jack Reacher", "2"),
+    7: fake_book("audio", "Andy Weir", "The Martian", fp="abc"),
+    8: fake_book("audio", "Andy Weir", "The Martian (Unabridged)", fp="def"),
+}
+check("'Book 1' and 'Book 2' are never duplicates", not grouped(lib, 1, 2))
+check("an audiobook and an ebook of the same title are never duplicates", not grouped(lib, 3, 4))
+check("different series positions are never duplicates", not grouped(lib, 5, 6))
+check("the same title by the same author IS grouped (positive control)", grouped(lib, 7, 8))
+
+clusters = authors_mod.cluster({"Robert Jordan": 5, "Robert Jordan Jr.": 2, "King, Stephen": 3,
+                                "Stephen King": 9, "Stephen Kingsley": 2})
+by_names = {frozenset(v for v, _ in g["variants"]): g["confidence"] for g in clusters}
+jordan = by_names.get(frozenset({"Robert Jordan", "Robert Jordan Jr."}))
+check("'Robert Jordan' and 'Robert Jordan Jr.' are never merged automatically", jordan in (None, "low"))
+check("'King, Stephen' and 'Stephen King' merge with high confidence (positive control)",
+      by_names.get(frozenset({"King, Stephen", "Stephen King"})) == "high")
+check("'Stephen King' and 'Stephen Kingsley' are not the same author",
+      author_key("Stephen King") != author_key("Stephen Kingsley") and
+      not any({"Stephen King", "Stephen Kingsley"} <= set(n) for n in by_names))
 
 # ---------------------------------------------------------------------------
 if failures:

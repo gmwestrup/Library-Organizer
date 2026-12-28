@@ -37,5 +37,5 @@ Then open `http://<host-ip>:8765`.
 - No login/auth — this is meant for your LAN only. Don't port-forward it.
 - The source volume should be mounted `:ro` (read-only); the app never
   needs write access to your original library.
-- See [`../docs/CHANGELOG.md`](../docs/CHANGELOG.md) for what each
+- See [`../CHANGELOG.md`](../CHANGELOG.md) for what each
   version changed.

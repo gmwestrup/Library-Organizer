@@ -42,6 +42,16 @@ def looks_glued(name: str) -> bool:
     return any(re.search(p, name, re.I) for p in GLUE)
 
 
+def surname_ratio(a: str, b: str) -> float:
+    """Similarity (0-100) of the last name in two author keys, ignoring Jr./Sr./II."""
+    ta = [t for t in a.split() if t not in SUFFIXES]
+    tb = [t for t in b.split() if t not in SUFFIXES]
+    if not ta or not tb:
+        return 0.0
+    from difflib import SequenceMatcher
+    return SequenceMatcher(None, ta[-1], tb[-1]).ratio() * 100
+
+
 def signature(name: str) -> str:
     toks = [t for t in author_key(name).split() if t not in SUFFIXES]
     return f"{toks[0][:1]}|{toks[-1][:4]}" if toks else ""
@@ -87,6 +97,10 @@ def cluster(counts: dict, rejected: set = frozenset(), threshold: int = 90, gray
                 a, b = keys[i], keys[j]
                 s = token_sort(a, b)
                 if s < gray or tuple(sorted((a, b))) in rejected:
+                    continue
+                # the surnames themselves must be close: "Sanderson" / "Sandersen"
+                # is a typo, "King" / "Kingsley" is a different person
+                if surname_ratio(a, b) < 80:
                     continue
                 # "Robert Jordan" vs "Robert Jordan Jr" - never above low
                 sa, sb = set(a.split()) & SUFFIXES, set(b.split()) & SUFFIXES

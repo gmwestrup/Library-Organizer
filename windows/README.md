@@ -43,7 +43,7 @@ Close the status window to stop the server.
   `%LOCALAPPDATA%\Packages\PythonSoftwareFoundation.Python.3.xx_...\LocalCache\Local\LibraryOrganizer`.
   To choose your own location, set a `DATA_DIR` environment variable.
 
-Every feature documented in [`../docs/CHANGELOG.md`](../docs/CHANGELOG.md)
+Every feature documented in [`../CHANGELOG.md`](../CHANGELOG.md)
 and referenced from the main [`../README.md`](../README.md) works
 identically here — output-structure choices, duplicate policies, skip,
 bulk edit, filters, Stop, metadata sync, the works.

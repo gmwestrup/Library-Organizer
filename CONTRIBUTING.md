@@ -1,56 +1,91 @@
 # Contributing
 
-Thanks for looking at this. Library Organizer's parser has been shaped
-almost entirely by real, messy libraries — that's the most valuable kind
-of contribution it can get.
+Thanks for looking at this. Library Organizer's parser and matching rules
+have been shaped almost entirely by real, messy libraries, and that is the
+most valuable kind of contribution it can get.
 
 ## The single most useful thing you can do
 
-Open an issue with **a real (anonymized) folder/file naming pattern the
-parser gets wrong**. Concretely:
+Open a **Wrong match** issue with a real (anonymized) example the app gets
+wrong. Concretely:
 
-1. What the folder and file names actually looked like (rename any
-   private details, but keep the *shape* — number placement, separators,
-   capitalization, extra words — exactly as it was)
-2. What the tool produced (author / series / # / title, or "flagged as
-   duplicate", etc.)
-3. What it should have produced
+1. What the folder and file names actually looked like. Rename private
+   details, but keep the *shape* exactly: number placement, separators,
+   capitalization, brackets, extra words.
+2. What the app produced (author / series / # / title, the confidence
+   score, a duplicate group it made or missed, an author merge it suggested).
+3. What it should have produced.
 
-A screenshot of the review table is great; a plain-text listing (e.g.
-`find /path -type d` output) is even better because it can go straight
-into a test fixture. This is exactly how most of the parser's edge cases
-(box sets, disc folders, roman-numeral parts, numbered prefix codes,
-hyphenated `Author-Title` folders, bad sidecar metadata...) were found
-and fixed — see `docs/CHANGELOG.md` for the running list.
+A plain-text listing of the folder (for example `dir /s /b` on Windows or
+`find . -type f` on a NAS) is the best format, because it can go straight
+into a test.
 
 ## Code contributions
 
-- `docker/core.py` is the engine (scanning, metadata sources, filename
-  parsing, copying). `docker/app.py` is the Flask API. `docker/
-  templates/index.html` is the whole browser UI in one file.
-- **The Windows and Docker editions must stay byte-identical** for
-  `core.py`, `app.py`, and `templates/index.html` — a fix goes in once
-  and gets copied to both folders. Please don't patch only one.
-- Please include a test (even an ad-hoc script that builds a small fake
-  folder tree and asserts the scan result) for any parser change — this
-  codebase has been bitten before by fixes that "obviously" work but
-  regress an earlier case. Copy-paste the pattern of existing fixture
-  tests referenced in the changelog if you're not sure how.
-- Run `python -m py_compile core.py app.py` at minimum before opening a
-  PR; the CI workflow does this plus a scripted smoke test automatically.
+- `docker/core.py` is the scanner and parser, plus copy/move. `enrich.py`
+  measures audio, matches online and ranks covers. `dedupe.py` finds
+  duplicates, `authors.py` groups author spellings, `ai.py` is the optional
+  AI step, `library_db.py` stores remembered decisions. `app.py` is the
+  Flask API and `templates/index.html` is the whole browser UI.
+- **The Windows and Docker editions must stay byte-identical** for every
+  shared file (`*.py`, `requirements.txt`, `templates/index.html`). Make
+  the fix once and copy it to both folders. The smoke test fails if they
+  differ.
+- Add a test for any parser or matching change. The tests use plain
+  asserts, so no extra tooling is needed:
+
+  ```
+  pip install -r requirements.txt
+  python tests/test_smoke.py
+  python tests/test_realworld_names.py
+  python tests/test_pipeline.py
+  python tests/test_move.py
+  ```
+
+  Include the case that was wrong **and** a case that must *not* change
+  (two books that must not be grouped, two authors who must not merge).
+  Parser fixes that "obviously work" have a habit of breaking an earlier case.
+- CI runs all of these on Python 3.10 and 3.12 for every push and pull
+  request.
+- Add a line under `## [Unreleased]` in `CHANGELOG.md`. Don't change the
+  version in a pull request; releases are made by the maintainer (see
+  [RELEASING.md](RELEASING.md)).
+
+## Hard invariants (a contribution must never break these)
+
+- **Copy never modifies, moves or deletes a source file.** Only *Move*
+  touches the source, and only for books the user approved.
+- **Move is all-or-nothing per book:** if anything fails partway, every
+  file already moved for that book is put back. Nothing outside the book's
+  own folder is deleted except OS junk (`Thumbs.db`, `desktop.ini`,
+  `.DS_Store`).
+- **Nothing in the destination is overwritten silently.** An existing
+  different copy is skipped, kept, set aside in `.replaced/`, or kept
+  alongside, as the user chose. Identical files are never a conflict.
+- **Your decisions win.** A field you edited is locked; no online match,
+  AI answer or rescan may overwrite it.
+- **Source priority:** a sidecar `metadata.opf` / `metadata.json` beats
+  embedded tags, which beat folder and file names, which beat online
+  guesses. That order was deliberate and hard-won.
+- **Duplicate guards:** "Book 1" never pairs with "Book 2", different
+  series positions never pair, and audiobooks never pair with ebooks.
+- **Author guards:** "Jr." / "Sr." / "II" variants are never merged
+  automatically; only names identical after normalization are pre-approved.
+- **AI is optional and limited:** only books below the confidence threshold
+  are sent, and generic titles ("Home", "The Game") need near-certain
+  answers before they are applied.
 
 ## What NOT to send
 
-- Changes that make embedded tags, folder names, or online lookups
-  *more* authoritative than a sidecar `metadata.opf`/`metadata.json`
-  without a very good reason — that priority order was deliberate and
-  hard-won (see the v1.5/v1.9.2 changelog entries).
-- Anything that would make Copy able to modify or delete a source file.
-  Copy-never-move is a hard invariant of this project.
+- Anything that weakens an invariant above.
+- Real library data, personal paths, NAS names, IP addresses, usernames,
+  API keys or the contents of your data folder (`organizer.db`,
+  `settings.json`) in the diff or in issue attachments.
+- Large binary fixtures. A folder listing or a script that builds a small
+  fake library (see `tests/test_pipeline.py`) is better.
 
 ## Questions / ideas
 
-Open an issue. If it's a feature idea rather than a bug, a short
-description of the real workflow it would help with is more useful than
-a spec — this project grows from actual library-organizing pain, not
-speculative features.
+Open an issue. For a feature idea, a short description of the real
+library problem it would solve helps more than a spec. This project grows
+from actual library-organizing pain, not speculative features.

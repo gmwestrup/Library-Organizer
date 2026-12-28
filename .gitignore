@@ -28,10 +28,18 @@ desktop.ini
 docker/docker-compose.override.yml
 docker/docker-compose.local.yml
 
-# Release builds (tools/build_release.py)
+# Build output (tools/build_exe.py, release builds)
 /dist/
 /build/
 *.spec
+/work/
+notes.md
+
+# Files the app writes or exports while running
+library-plan.csv
+organizer-journal.csv
+.replaced/
+*.log
 
 # Anything a real test run against a real library might drop here
 /scratch/

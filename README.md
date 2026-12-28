@@ -4,6 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/gmwestrup/Library-Organizer?color=C2913A&label=release)](https://github.com/gmwestrup/Library-Organizer/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1B2733)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](requirements.txt)
+[![Status: active](https://img.shields.io/badge/status-active-2E7D32)](CHANGELOG.md)
 
 [![Docker](https://img.shields.io/badge/Docker-NAS%20ready-2496ED?logo=docker&logoColor=white)](docs/INSTALL.md)
 [![Windows](https://img.shields.io/badge/Windows-desktop%20edition-0078D4?logo=windows&logoColor=white)](windows/README.md)
@@ -28,7 +29,7 @@ That layout, with those files, is exactly what
 [Calibre](https://calibre-ebook.com/) want, so everything imports correctly
 the first time. With **Copy** your originals are never changed, moved, or deleted; **Move** takes only the books you've approved.
 
-![Before: a messy Downloads folder full of inconsistent names. After: a clean Author/Series/Title library with metadata embedded.](docs/images/before-after.svg)
+![How it works: a messy folder goes through Scan, Enrich, optional AI identify and Clean up; you review, then Copy or Move into a clean Author/Series/Title library.](assets/workflow.svg)
 
 ## How it works
 
@@ -46,6 +47,8 @@ press Copy.
 Every book gets a **confidence score** (0-100) from how well its sources
 agree. Filter the table by *low confidence* to see exactly what needs your
 eyes; everything else can go straight through.
+
+![Example: the review table with confidence scores, a narrator fixed, a duplicate skipped, a generic title left for you, a damaged file held back, and the folder written for one book with its cover, metadata.opf and metadata.json.](assets/example-output.svg)
 
 ![The Books tab after Autopilot: covers, narrators, real running times, confidence scores, and where each book will be filed. Purple rows are possible duplicates.](docs/images/screenshot-books.png)
 
@@ -93,6 +96,33 @@ If a book is **already in the destination**, you choose: skip it, keep the
 better copy, replace it (the old files are set aside in `.replaced`, not
 deleted), or keep both.
 
+## How matching works
+
+- **Naming a book.** Each source is read separately: sidecar
+  `metadata.opf` / `metadata.json`, embedded tags, the folder path, the
+  folder name, the file name. They are used in that order of trust, and the
+  confidence score rises when independent sources agree. Release and
+  encoder junk is stripped first; only leading tags and trailing junk runs
+  are removed, so titles such as `11.22.63` and `1984` survive.
+- **Online match.** Candidates from Audible, Audnexus, Google Books and Open
+  Library are scored on title and author similarity. An ISBN or ASIN match
+  is exact; for audiobooks, a runtime within 3% of your file adds weight and
+  a big runtime difference takes it away. Generic titles (`Home`, `The
+  Game`, `Book One`) need corroboration before they count.
+- **Duplicates.** Books are grouped when their files are identical (content
+  fingerprint, so renamed copies are caught), share an ASIN or ISBN, have the
+  same or a very similar title by the same author, or are audiobooks by the
+  same author with the same running time (within about 0.05%). Guards:
+  numbers in titles must match, series positions must match, and an
+  audiobook never pairs with an ebook. The suggested keeper is scored on
+  format, bitrate, chapters, cover and number of parts.
+- **Authors.** Names are compared after removing accents and punctuation,
+  collapsing initials (`J. R. R.` = `JRR`) and turning `Last, First` around.
+  Identical results merge automatically; close spellings are offered for one
+  click; `Jr.` / `Sr.` variants are never merged on their own; and when two
+  spellings have the same number of books, the one your files' own tags and
+  folders use is suggested.
+
 ## It remembers
 
 Every edit you make, every author merge, every duplicate decision is stored
@@ -129,7 +159,7 @@ evidence is never matched to a random book called *Home*.
 Both editions run the byte-identical application files. See
 [`windows/README.md`](windows/README.md) and [`docs/INSTALL.md`](docs/INSTALL.md).
 
-## Quick start
+## Install
 
 Download the latest version from **[Releases](https://github.com/gmwestrup/Library-Organizer/releases/latest)**:
 `Library-Organizer-vX.Y.Z.exe` for a PC (just double-click it, nothing to
@@ -137,21 +167,58 @@ install), `...-docker.zip` for a NAS, or use the ready-made
 Docker image `ghcr.io/gmwestrup/library-organizer` with
 [`docker/docker-compose.ghcr.yml`](docker/docker-compose.ghcr.yml).
 
-From a clone of this repository:
+From the files in this repository:
 
-**Windows**
+**Windows** (Python 3.10 or newer from python.org)
 ```
-windows\install-requirements.bat
-windows\LibraryOrganizer.pyw
+cd windows
+py -m pip install -r requirements.txt
+py LibraryOrganizer.pyw
 ```
+Or double-click `windows\install-requirements.bat` once, then
+`windows\LibraryOrganizer.pyw`. The page opens at `http://127.0.0.1:8765`.
 
-**Docker / NAS** (edit the four volume paths first)
+**Docker / NAS** (edit the volume paths in the compose file first)
 ```
 cd docker
-sudo docker-compose -f docker-compose.build.yml up -d --build
+sudo docker-compose -f docker-compose.ghcr.yml up -d        # ready-made image
+sudo docker-compose -f docker-compose.build.yml up -d --build   # or build it yourself
 ```
-Then open `http://<host>:8765`, pick the source and destination, and press
-**Autopilot**.
+Then open `http://<nas-ip>:8765`. Full guide, including Portainer:
+[`docs/INSTALL.md`](docs/INSTALL.md).
+
+## Usage
+
+1. **Source** (Browse...): the messy folder. **Destination**: an empty
+   folder for the clean library, not inside the source.
+2. Press **Autopilot**. It scans, enriches, merges identical author
+   spellings, asks the AI about uncertain books (if you set it up) and
+   resolves duplicates with the suggested keeper. It never copies.
+3. Review: click the *low confidence* count at the top, fix or **✓ Approve**
+   each book, and check the **Duplicates** and **Authors** tabs.
+4. Press **5 Copy**, or choose *move approved books* first and press
+   **5 Move**.
+5. Point Audiobookshelf or Calibre (*Add books → from folders, one book per
+   folder*) at the destination.
+
+To try it safely, point Source at one subfolder first, or use **Only the
+checked rows**.
+
+## Safety
+
+- **Copy never changes your originals.** Only the copies get new names,
+  metadata files and rewritten tags.
+- **Move** only takes approved books, puts a book's files back if anything
+  fails, and refuses a read-only source. Back up before your first Move.
+- **Nothing in the destination is overwritten silently.** A different copy
+  already there is skipped by default; *replace* sets the old files aside
+  in `.replaced/`.
+- **The web page has no login.** Keep it on your home network and never
+  expose it to the internet.
+- Book lookups go to Audible, Audnexus, Google Books and Open Library; AI is
+  off until you set it up, and can be a local model.
+
+Details: [SECURITY.md](SECURITY.md).
 
 ## Optional extras
 
@@ -182,12 +249,25 @@ Back up the data folder along with your other configs. **Journal CSV**
 ## Tests
 
 ```
-python tests/test_smoke.py            # edition parity + parser regressions
+pip install -r requirements.txt
+python tests/test_smoke.py            # versions, changelog, edition parity, parser, must-not-match cases
 python tests/test_realworld_names.py  # real-world naming cases through the full scanner
 python tests/test_pipeline.py         # the whole pipeline end to end (online + AI mocked)
 python tests/test_move.py             # Move mode, rollback, "already in destination" options
-python tools/build_release.py         # build the release zips into dist/ (see docs/RELEASING.md)
 ```
+
+## Contributing and security
+
+Real examples the app gets wrong are the most useful contribution: open a
+**Wrong match** issue. See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules
+every change must keep, and [SECURITY.md](SECURITY.md) to report a security
+problem privately.
+
+## Changelog and releases
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md). How a release
+is made (bump the version, push, GitHub builds the rest):
+[RELEASING.md](RELEASING.md).
 
 ## Credits
 

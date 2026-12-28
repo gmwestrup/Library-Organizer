@@ -34,7 +34,7 @@ DEFAULTS = {
     "provider": "anthropic",
     "api_key": "",
     "model": "claude-haiku-4-5-20251001",
-    "base_url": "",                # openai-compatible only, e.g. http://192.168.1.10:11434/v1
+    "base_url": "",                # openai-compatible only, e.g. http://192.168.x.x:11434/v1
     "threshold": 70,               # only books below this confidence are sent
     "auto_apply": 75,              # AI answers at/above this confidence are applied directly
     "max_books": 300,              # safety cap per run

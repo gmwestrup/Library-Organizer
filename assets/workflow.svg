@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+  <title id="t">Library Organizer workflow</title>
+  <desc id="d">A messy folder goes through five steps: Scan, Enrich, AI identify (optional), Clean up, and Copy or Move, producing a clean Author / Series / Title library for Audiobookshelf and Calibre.</desc>
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; }
+    .h  { font-size: 15px; font-weight: 700; fill: #1B2733; }
+    .s  { font-size: 11.5px; fill: #4B5764; }
+    .f  { font-size: 11px; fill: #5D5543; }
+    .fo { font-size: 11px; fill: #2E5A28; }
+    .lbl { font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+  </style>
+  <rect width="960" height="400" rx="14" fill="#F4F1EA"/>
+
+  <!-- messy input -->
+  <rect x="20" y="34" width="190" height="330" rx="10" fill="#FFFFFF" stroke="#DDD6C6"/>
+  <text x="34" y="58" class="sans lbl" fill="#8A6A2E">MESSY FOLDER</text>
+  <g class="mono f">
+    <text x="34" y="86">New folder (3)/</text>
+    <text x="46" y="102">THE MARTIAN by andy</text>
+    <text x="46" y="116">  weir.m4b</text>
+    <text x="34" y="138">[MAM] Koontz -</text>
+    <text x="46" y="152">Watchers 64k/</text>
+    <text x="34" y="174">Weir, Andy/</text>
+    <text x="46" y="190">Hail Mary - 01.mp3</text>
+    <text x="46" y="204">Hail Mary - 02.mp3</text>
+    <text x="34" y="226">Downloads/</text>
+    <text x="46" y="242">martian_final_REAL.m4b</text>
+    <text x="34" y="264">ebooks/</text>
+    <text x="46" y="280">Dune - F. Herbert.epub</text>
+    <text x="46" y="296">book_00417.epub</text>
+    <text x="34" y="318">kindle/</text>
+    <text x="46" y="334">Dune - F. Herbert.mobi</text>
+  </g>
+
+  <!-- steps -->
+  <g class="sans">
+    <g transform="translate(232,34)">
+      <rect width="104" height="150" rx="10" fill="#1B2733"/>
+      <text x="14" y="30" class="lbl" fill="#C2913A">1</text>
+      <text x="14" y="54" font-size="15" font-weight="700" fill="#F4F1EA">Scan</text>
+      <text x="14" y="78" font-size="11" fill="#C3CDD6">tags, sidecars,</text>
+      <text x="14" y="94" font-size="11" fill="#C3CDD6">folder and file</text>
+      <text x="14" y="110" font-size="11" fill="#C3CDD6">names; junk and</text>
+      <text x="14" y="126" font-size="11" fill="#C3CDD6">swaps fixed</text>
+    </g>
+    <g transform="translate(350,34)">
+      <rect width="104" height="150" rx="10" fill="#1B2733"/>
+      <text x="14" y="30" class="lbl" fill="#C2913A">2</text>
+      <text x="14" y="54" font-size="15" font-weight="700" fill="#F4F1EA">Enrich</text>
+      <text x="14" y="78" font-size="11" fill="#C3CDD6">audio length,</text>
+      <text x="14" y="94" font-size="11" fill="#C3CDD6">ISBN / ASIN,</text>
+      <text x="14" y="110" font-size="11" fill="#C3CDD6">online match,</text>
+      <text x="14" y="126" font-size="11" fill="#C3CDD6">best cover</text>
+    </g>
+    <g transform="translate(468,34)">
+      <rect width="104" height="150" rx="10" fill="#FFFFFF" stroke="#1B2733" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="14" y="30" class="lbl" fill="#8A6A2E">3</text>
+      <text x="14" y="54" class="h">AI identify</text>
+      <text x="14" y="78" class="s">optional;</text>
+      <text x="14" y="94" class="s">only unsure</text>
+      <text x="14" y="110" class="s">books; Claude</text>
+      <text x="14" y="126" class="s">or local model</text>
+    </g>
+    <g transform="translate(586,34)">
+      <rect width="104" height="150" rx="10" fill="#1B2733"/>
+      <text x="14" y="30" class="lbl" fill="#C2913A">4</text>
+      <text x="14" y="54" font-size="15" font-weight="700" fill="#F4F1EA">Clean up</text>
+      <text x="14" y="78" font-size="11" fill="#C3CDD6">duplicates and</text>
+      <text x="14" y="94" font-size="11" fill="#C3CDD6">author variants,</text>
+      <text x="14" y="110" font-size="11" fill="#C3CDD6">decisions are</text>
+      <text x="14" y="126" font-size="11" fill="#C3CDD6">remembered</text>
+    </g>
+  </g>
+  <!-- arrows between steps -->
+  <g stroke="#C2913A" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <path d="M212 109 H226"/><path d="M220 103 L227 109 L220 115"/>
+    <path d="M337 109 H346"/><path d="M340 103 L347 109 L340 115"/>
+    <path d="M455 109 H464"/><path d="M458 103 L465 109 L458 115"/>
+    <path d="M573 109 H582"/><path d="M576 103 L583 109 L576 115"/>
+    <path d="M691 109 H708"/><path d="M702 103 L709 109 L702 115"/>
+  </g>
+
+  <!-- review band -->
+  <g class="sans">
+    <rect x="232" y="206" width="458" height="70" rx="10" fill="#FFFFFF" stroke="#DDD6C6"/>
+    <text x="248" y="232" class="h">You review</text>
+    <text x="248" y="254" class="s">Every book gets a confidence score. Fix or approve the few marked</text>
+    <text x="248" y="270" class="s">low confidence; your edits are locked and survive every rescan.</text>
+  </g>
+  <g class="sans">
+    <rect x="232" y="292" width="458" height="72" rx="10" fill="#1B2733"/>
+    <text x="248" y="318" class="lbl" fill="#C2913A">5</text>
+    <text x="270" y="318" font-size="15" font-weight="700" fill="#F4F1EA">Copy  or  Move approved books</text>
+    <text x="248" y="340" font-size="11" fill="#C3CDD6">Copy never touches the originals. Move takes only approved books and</text>
+    <text x="248" y="355" font-size="11" fill="#C3CDD6">puts a book's files back if anything fails; what's left still needs work.</text>
+  </g>
+  <g stroke="#C2913A" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M691 328 H708"/><path d="M702 322 L709 328 L702 334"/></g>
+
+  <!-- clean output -->
+  <rect x="716" y="34" width="224" height="330" rx="10" fill="#FFFFFF" stroke="#2E5A28" stroke-width="1.5"/>
+  <text x="730" y="58" class="sans lbl" fill="#2E5A28">CLEAN LIBRARY</text>
+  <g class="mono fo">
+    <text x="730" y="86">Andy Weir/</text>
+    <text x="742" y="102">The Martian/</text>
+    <text x="754" y="118">The Martian.m4b</text>
+    <text x="754" y="132">cover.jpg  metadata.opf</text>
+    <text x="742" y="152">Project Hail Mary/</text>
+    <text x="754" y="168">01.mp3  02.mp3  cover.jpg</text>
+    <text x="730" y="194">Dean Koontz/</text>
+    <text x="742" y="210">Watchers/</text>
+    <text x="730" y="236">Frank Herbert/</text>
+    <text x="742" y="252">Dune/</text>
+    <text x="754" y="268">Dune.epub  Dune.mobi</text>
+    <text x="730" y="294">Isaac Asimov/</text>
+    <text x="742" y="310">Foundation/</text>
+  </g>
+  <text x="730" y="340" class="sans" font-size="11" fill="#4B5764">duplicate copy skipped,</text>
+  <text x="730" y="354" class="sans" font-size="11" fill="#4B5764">epub + mobi merged into one book</text>
+</svg>

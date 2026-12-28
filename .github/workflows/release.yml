@@ -1,116 +1,163 @@
 name: Release
 
-# Push a tag like v2.1.2 (GitHub Desktop: History > right-click the commit >
-# Create Tag..., then Push origin). The tag must sit on a commit that
-# contains this file. Then:
-#   1. build    - all tests, version/changelog check, the two zips
-#   2. release  - publishes the GitHub Release (notes from docs/CHANGELOG.md)
-#   3. exe      - builds Library-Organizer-v<version>.exe on Windows and
-#                 attaches it to the release
-#   4. docker   - builds the image for Intel and ARM NAS boxes and pushes
-#                 ghcr.io/<owner>/library-organizer:<version> and :latest
-# The exe and the image are built after the release exists, so a problem
-# with either never stops the downloads from being published; re-run it
-# from Actions > Release > Run workflow.
-# A version with a "-" in it (v2.2.0-beta1) becomes a pre-release and
-# doesn't move the image's ":latest" tag.
+# Automatic releases (same model as Shelfwright and calibre-author-cleanup).
+#   Write notes under "## [Unreleased]" in CHANGELOG.md, run
+#   python tools/bump_version.py X.Y.Z, commit, push to main  ->  this workflow:
+#     1. checks docker/app.py and windows/app.py agree on an X.Y.Z version,
+#     2. runs every test suite,
+#     3. builds Library-Organizer-vX.Y.Z.zip (whole project),
+#        Library-Organizer-docker-vX.Y.Z.zip and Library-Organizer-windows-vX.Y.Z.zip,
+#        each opening into a folder named "Library-Organizer",
+#     4. creates the GitHub Release + tag vX.Y.Z with the matching CHANGELOG
+#        section as the notes,
+#     5. starts the Docker image publish for the new tag,
+#     6. builds the standalone Windows program on Windows and attaches it.
+#   If release or tag vX.Y.Z already exists, nothing happens - so ordinary
+#   pushes are safe. Run it by hand any time: Actions -> Release -> Run workflow.
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - "docker/app.py"
+      - "windows/app.py"
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Existing tag to (re)build the release for, e.g. v2.1.2"
-        required: true
 
 permissions:
-  contents: write
-  packages: write
+  contents: write     # create the tag + release, upload files
+  actions: write      # start the Docker image publish for the new tag
 
-env:
-  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      created: ${{ steps.v.outputs.exists == 'false' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
         with:
-          ref: ${{ env.TAG }}
+          fetch-depth: 0
 
-      - uses: actions/setup-python@v7
+      - name: Read and check the version
+        id: v
+        run: |
+          read_ver() { grep -m1 -E '^VERSION *= *"' "$1" | sed -E 's/.*"([^"]+)".*/\1/'; }
+          D=$(read_ver docker/app.py); W=$(read_ver windows/app.py)
+          if [ "$D" != "$W" ]; then
+            echo "::error::Version mismatch: docker/app.py=$D windows/app.py=$W - bump both (python tools/bump_version.py X.Y.Z)"; exit 1
+          fi
+          if ! [[ "$D" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERSION '$D' is not X.Y.Z"; exit 1
+          fi
+          echo "version=$D" >> "$GITHUB_OUTPUT"
+          if gh release view "v$D" >/dev/null 2>&1 || git rev-parse -q --verify "refs/tags/v$D" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release or tag v$D already exists - nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Will create release v$D"
+          fi
+
+      - uses: actions/setup-python@v6
+        if: steps.v.outputs.exists == 'false'
         with:
-          python-version: "3.13"
+          python-version: "3.12"
 
-      - name: Install ffmpeg and dependencies
+      - name: Tests before releasing
+        if: steps.v.outputs.exists == 'false'
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install -r requirements.txt pyyaml
-
-      - name: Run all tests
-        run: |
+          pip install -r requirements.txt
           python tests/test_smoke.py
           python tests/test_realworld_names.py
           python tests/test_pipeline.py
           python tests/test_move.py
 
-      - name: Check version and build the zips
-        run: python tools/build_release.py --tag "$TAG" --out dist
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release-files
-          path: dist/
-
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: release-files
-          path: dist
-
-      - name: Publish the GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Release notes from CHANGELOG
+        if: steps.v.outputs.exists == 'false'
         run: |
-          TITLE="$(cat dist/release-title.txt)"
-          PRE=""; case "$TAG" in *-*) PRE="--prerelease";; esac
-          FILES="dist/*.zip dist/SHA256SUMS.txt"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG exists - updating its notes and files"
-            gh release edit "$TAG" --title "$TITLE" --notes-file dist/release-notes.md
-            gh release upload "$TAG" $FILES --clobber
-          else
-            gh release create "$TAG" $FILES --title "$TITLE" \
-              --notes-file dist/release-notes.md --verify-tag $PRE
-          fi
+          V="${{ steps.v.outputs.version }}"
+          python tools/changelog_section.py "$V" > notes.md
+          {
+            echo ""
+            echo "---"
+            echo "**Downloads**"
+            echo ""
+            echo "- \`Library-Organizer-v$V.exe\`: the Windows program, nothing to install (attached a few minutes after the release)"
+            echo "- \`Library-Organizer-docker-v$V.zip\`: Docker / NAS edition (compose files, app, \`INSTALL.md\`)"
+            echo "- \`Library-Organizer-windows-v$V.zip\`: Windows edition as Python files"
+            echo "- \`Library-Organizer-v$V.zip\`: the whole project"
+            echo ""
+            echo "Every zip opens into a folder named \`Library-Organizer\`."
+            echo ""
+            echo "**Docker image:** \`ghcr.io/${{ github.repository_owner }}/library-organizer:$V\` (Intel and ARM)"
+          } >> notes.md
+
+      - name: Build the zips
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          mkdir -p dist
+          # Every zip opens into a plain "Library-Organizer" folder (no version in the
+          # folder name; the version lives in the zip's file name). No .git folder inside.
+          git archive --format=zip --prefix="Library-Organizer/" \
+            -o "dist/Library-Organizer-v$V.zip" HEAD
+          git archive --format=zip --prefix="Library-Organizer/" \
+            --add-file=LICENSE --add-file=NOTICE.md --add-file=CHANGELOG.md \
+            --add-file=SECURITY.md --add-file=docs/INSTALL.md \
+            -o "dist/Library-Organizer-docker-v$V.zip" HEAD:docker
+          git archive --format=zip --prefix="Library-Organizer/" \
+            --add-file=LICENSE --add-file=NOTICE.md --add-file=CHANGELOG.md \
+            --add-file=SECURITY.md \
+            -o "dist/Library-Organizer-windows-v$V.zip" HEAD:windows
+          ls -l dist
+
+      - name: Create the release
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          gh release create "v$V" dist/*.zip \
+            --title "Library Organizer v$V" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
+
+      - name: Publish the versioned Docker image
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          # Tags created with the built-in token do not trigger other workflows,
+          # so start the image build for the new tag explicitly.
+          gh workflow run docker-publish.yml --ref "v${{ steps.v.outputs.version }}"
 
   exe:
     needs: release
+    if: needs.release.outputs.created == 'true'
     runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      V: ${{ needs.release.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
         with:
-          ref: ${{ env.TAG }}
+          ref: v${{ needs.release.outputs.version }}
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.12"
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt pyinstaller
+      - name: Build the Windows program
+        run: |
+          pip install -r requirements.txt pyinstaller
+          python tools/build_exe.py
 
-      - name: Build the exe
-        run: python tools/build_exe.py
-
-      - name: Check the exe starts and serves the app
+      - name: Check it starts and serves the app
         shell: pwsh
         run: |
           $exe = Get-ChildItem dist\Library-Organizer-v*.exe | Select-Object -First 1
@@ -120,64 +167,17 @@ jobs:
           foreach ($i in 1..30) {
             Start-Sleep -Seconds 2
             try {
-              $r = Invoke-WebRequest http://127.0.0.1:8765/static/icon.svg -UseBasicParsing -TimeoutSec 5
               $h = Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing -TimeoutSec 5
+              $r = Invoke-WebRequest http://127.0.0.1:8765/static/icon.svg -UseBasicParsing -TimeoutSec 5
               if ($r.StatusCode -eq 200 -and $h.Content -match "Library Organizer") { $ok = $true; break }
             } catch {}
           }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Get-Process LibraryOrganizer* -ErrorAction SilentlyContinue | Stop-Process -Force
-          if (-not $ok) { throw "The exe did not start or did not serve the app" }
-          "The exe started and served the app" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          if (-not $ok) { throw "The program did not start or did not serve the app" }
 
-      - name: Attach the exe to the release
+      - name: Attach it to the release
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           $exe = Get-ChildItem dist\Library-Organizer-v*.exe | Select-Object -First 1
-          gh release upload $env:TAG $exe.FullName --clobber
-
-  docker:
-    needs: release
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
-
-      - name: Image name and tags
-        id: meta
-        run: |
-          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
-          IMAGE="ghcr.io/$OWNER/library-organizer"
-          VERSION="${TAG#v}"
-          TAGS="$IMAGE:$VERSION"
-          case "$TAG" in *-*) ;; *) TAGS="$TAGS,$IMAGE:latest" ;; esac
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push (amd64 + arm64)
-        uses: docker/build-push-action@v7
-        with:
-          context: ./docker
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
-            org.opencontainers.image.title=Library Organizer
-            org.opencontainers.image.description=Sort messy audiobook and ebook folders into clean Author/Series/Title libraries for Audiobookshelf and Calibre
-            org.opencontainers.image.licenses=MIT
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          gh release upload "v$env:V" $exe.FullName --clobber

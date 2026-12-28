@@ -6,30 +6,29 @@ on:
   pull_request:
 
 jobs:
-  test:
+  smoke-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.10", "3.13"]
+        python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install ffmpeg (real audio in the pipeline test)
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
       - name: Install dependencies
-        run: pip install -r requirements.txt pyyaml
-
-      - name: Byte-compile both editions
         run: |
-          python -m py_compile docker/*.py windows/*.py windows/LibraryOrganizer.pyw
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt pyyaml
 
-      - name: Smoke test (edition parity + parser regressions)
+      - name: Byte-compile both editions and the tools
+        run: python -m py_compile docker/*.py windows/*.py windows/LibraryOrganizer.pyw tools/*.py tests/*.py
+
+      - name: Smoke test (versions, changelog, edition parity, parser, must-not-match)
         run: python tests/test_smoke.py
 
       - name: Real-world naming cases
@@ -41,12 +40,18 @@ jobs:
       - name: Move mode and "already in destination" handling
         run: python tests/test_move.py
 
-      - name: Validate docker-compose files
+      - name: Validate workflows and compose files, version consistency and changelog
         run: |
           python -c "
-          import yaml
-          for f in ['docker/docker-compose.yml', 'docker/docker-compose.host.yml', 'docker/docker-compose.build.yml', 'docker/portainer-stack.yml']:
-              d = yaml.safe_load(open(f))
-              assert 'services' in d and 'library-organizer' in d['services'], f
-              print(f, 'OK')
+          import yaml, glob, re
+          for f in sorted(glob.glob('.github/workflows/*.yml') + glob.glob('docker/*.yml')):
+              yaml.safe_load(open(f)); print(f, 'OK')
+          read = lambda p: re.search(r'^VERSION = \"([^\"]+)\"', open(p).read(), re.M).group(1)
+          d, w = read('docker/app.py'), read('windows/app.py')
+          assert d == w, f'docker/app.py ({d}) and windows/app.py ({w}) versions differ'
+          assert re.fullmatch(r'\d+\.\d+\.\d+', d), f'version {d} is not X.Y.Z'
+          print('version', d, 'matches in both editions')
           "
+          V=$(grep -m1 -E '^VERSION = "' docker/app.py | sed -E 's/.*"([^"]+)".*/\1/')
+          python tools/changelog_section.py "$V" > /dev/null
+          echo "CHANGELOG.md has a section for $V"

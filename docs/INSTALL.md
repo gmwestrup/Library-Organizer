@@ -44,7 +44,7 @@ Docker needs the path **as the NAS's Docker daemon sees it**, and it is
 * **Asustor:** every shared folder lives under `/share/<ShareName>`,
   regardless of which physical volume holds it. Run `ls /share` and copy the
   spelling exactly. `/share/YourShare/Audiobooks` works;
-  `/volume10/Audiobooks` fails with
+  `/volumeX/Audiobooks` fails with
   `error while creating mount source path ... operation not permitted`.
 * **Synology:** use `/volume1/<ShareName>` style paths.
 * **QNAP:** use `/share/<ShareName>` style paths.
@@ -199,7 +199,7 @@ file. Two choices:
   default model is Claude Haiku, which costs very little per book. You can
   also pass the key as `ANTHROPIC_API_KEY` in the compose `environment:`.
 * **Local model (free, private):** choose *OpenAI-compatible* and enter your
-  Ollama or LM Studio address, e.g. `http://192.168.1.10:11434/v1`, and a
+  Ollama or LM Studio address, e.g. `http://192.168.x.x:11434/v1`, and a
   model name such as `llama3.1:8b`. From inside Docker, use the NAS or PC's
   IP address, not `localhost`.
 
